@@ -1,5 +1,3 @@
-//! Day 1. Copy this file as a template for each new day.
-
 pub fn part1(input: &str) -> u64 {
     let _ = input;
     0 // TODO: solve part 1
