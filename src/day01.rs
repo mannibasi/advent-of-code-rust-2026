@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::HashMap;
 
 pub fn part1(input: &str) -> u64 {
@@ -21,16 +22,19 @@ fn counts(numbers: &[u64]) -> HashMap<u64, usize> {
     counts
 }
 
-fn top_three(numbers: &[u64]) -> Vec<u64> {
+/// The first three distinct numbers when sorted by `key(number, count)`.
+fn three_by<K: Ord>(numbers: &[u64], key: impl Fn(u64, usize) -> K) -> Vec<u64> {
     let mut by_count: Vec<(u64, usize)> = counts(numbers).into_iter().collect();
-    by_count.sort_by_key(|&(n, count)| (std::cmp::Reverse(count), n));
+    by_count.sort_by_key(|&(n, count)| key(n, count));
     by_count.iter().take(3).map(|&(n, _)| n).collect()
 }
 
+fn top_three(numbers: &[u64]) -> Vec<u64> {
+    three_by(numbers, |n, count| (Reverse(count), n))
+}
+
 fn bottom_three(numbers: &[u64]) -> Vec<u64> {
-    let mut by_count: Vec<(u64, usize)> = counts(numbers).into_iter().collect();
-    by_count.sort_by_key(|&(n, count)| (count, n));
-    by_count.iter().take(3).map(|&(n, _)| n).collect()
+    three_by(numbers, |n, count| (count, n))
 }
 
 fn product(numbers: &[u64]) -> u64 {
@@ -114,6 +118,13 @@ mod tests {
         // 57 appears 4 times, 43 three times, 76 twice, 55 once.
         let numbers = [55, 57, 43, 76, 57, 43, 57, 76, 43, 57];
         assert_eq!(bottom_three(&numbers), vec![55, 76, 43]);
+    }
+
+    #[test]
+    fn bottom_three_breaks_ties_by_smaller_number_first() {
+        // 76 and 43 both appear once, 57 twice.
+        let numbers = [76, 43, 57, 57];
+        assert_eq!(bottom_three(&numbers), vec![43, 76, 57]);
     }
 
     #[test]
