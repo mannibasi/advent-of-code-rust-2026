@@ -6,6 +6,11 @@ pub fn part1(input: &str) -> u64 {
     product(&top_three(&numbers))
 }
 
+pub fn part2(input: &str) -> u64 {
+    let numbers = parse_input(input);
+    product(&bottom_three(&numbers))
+}
+
 fn parse_line(line: &str) -> u64 {
     line.parse().unwrap()
 }
@@ -41,16 +46,10 @@ fn product(numbers: &[u64]) -> u64 {
     numbers.iter().product()
 }
 
-pub fn part2(input: &str) -> u64 {
-    let numbers = parse_input(input);
-    product(&bottom_three(&numbers))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    // Paste the example input from the puzzle description here.
     const EXAMPLE: &str = "\
 57
 57
@@ -107,7 +106,7 @@ mod tests {
     }
 
     #[test]
-    fn breaks_ties_in_count_by_smaller_number_first() {
+    fn top_three_breaks_ties_by_smaller_number_first() {
         // 76 and 43 both appear twice, 57 once.
         let numbers = [76, 43, 76, 43, 57];
         assert_eq!(top_three(&numbers), vec![43, 76, 57]);
