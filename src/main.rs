@@ -3,6 +3,7 @@ use std::fs;
 use std::process;
 
 mod day01;
+mod day02;
 
 fn main() {
     let day: u32 = match env::args().nth(1).and_then(|arg| arg.parse().ok()) {
@@ -26,6 +27,7 @@ fn main() {
     // To add a day: create src/dayNN.rs, add `mod dayNN;` above, and add an arm here.
     let (part1, part2) = match day {
         1 => (day01::part1(&input), day01::part2(&input)),
+        2 => (day02::part1(&input), day02::part2(&input)),
         _ => {
             eprintln!("Day {day} is not implemented yet");
             process::exit(1);
