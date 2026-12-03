@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 pub fn part1(input: &str) -> u64 {
     let numbers = parse_input(input);
     product(&top_three(&numbers))
@@ -11,17 +13,18 @@ fn parse_input(input: &str) -> Vec<u64> {
     input.lines().map(parse_line).collect()
 }
 
-fn count_of(numbers: &[u64], wanted: u64) -> usize {
-    numbers.iter().filter(|&&n| n == wanted).count()
+fn counts(numbers: &[u64]) -> HashMap<u64, usize> {
+    let mut counts = HashMap::new();
+    for &n in numbers {
+        *counts.entry(n).or_insert(0) += 1;
+    }
+    counts
 }
 
 fn top_three(numbers: &[u64]) -> Vec<u64> {
-    let mut distinct = numbers.to_vec();
-    distinct.sort_unstable();
-    distinct.dedup();
-    distinct.sort_by_key(|&n| std::cmp::Reverse(count_of(numbers, n)));
-    distinct.truncate(3);
-    distinct
+    let mut by_count: Vec<(u64, usize)> = counts(numbers).into_iter().collect();
+    by_count.sort_by_key(|&(n, count)| (std::cmp::Reverse(count), n));
+    by_count.iter().take(3).map(|&(n, _)| n).collect()
 }
 
 fn product(numbers: &[u64]) -> u64 {
@@ -79,8 +82,11 @@ mod tests {
     }
 
     #[test]
-    fn counts_how_often_one_number_appears() {
-        assert_eq!(count_of(&[57, 57, 43], 57), 2);
+    fn counts_every_number_in_one_pass() {
+        let counts = counts(&[57, 43, 57]);
+        assert_eq!(counts[&57], 2);
+        assert_eq!(counts[&43], 1);
+        assert_eq!(counts.len(), 2);
     }
 
     #[test]
@@ -88,6 +94,13 @@ mod tests {
         // 57 appears 4 times, 43 three times, 76 twice, 55 once.
         let numbers = [55, 57, 43, 76, 57, 43, 57, 76, 43, 57];
         assert_eq!(top_three(&numbers), vec![57, 43, 76]);
+    }
+
+    #[test]
+    fn breaks_ties_in_count_by_smaller_number_first() {
+        // 76 and 43 both appear twice, 57 once.
+        let numbers = [76, 43, 76, 43, 57];
+        assert_eq!(top_three(&numbers), vec![43, 76, 57]);
     }
 
     #[test]
