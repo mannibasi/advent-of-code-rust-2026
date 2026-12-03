@@ -1,5 +1,14 @@
+/// Waypoints repeat in a cycle of six colours: r o y g b v.
+const CYCLE: u64 = 6;
+/// The robot starts on the first red waypoint.
+const START: char = 'r';
+
 pub fn part1(input: &str) -> u64 {
     total_distance(input.trim())
+}
+
+pub fn part2(input: &str) -> u64 {
+    best_distance(input.trim())
 }
 
 fn position(colour: char) -> u64 {
@@ -14,8 +23,6 @@ fn position(colour: char) -> u64 {
     }
 }
 
-const CYCLE: u64 = 6;
-
 fn distance(from: char, to: char) -> u64 {
     let steps = (position(to) + CYCLE - position(from)) % CYCLE;
     if steps == 0 {
@@ -26,7 +33,7 @@ fn distance(from: char, to: char) -> u64 {
 }
 
 fn total_distance(program: &str) -> u64 {
-    let mut at = 'r';
+    let mut at = START;
     let mut total = 0;
     for next in program.chars() {
         total += distance(at, next);
@@ -35,57 +42,60 @@ fn total_distance(program: &str) -> u64 {
     total
 }
 
-fn best_distance(program: &str) -> u64 {
+/// Rearrange the program so that each step goes to the farthest remaining colour.
+fn best_route(program: &str) -> String {
     let mut remaining: Vec<char> = program.chars().collect();
-    let mut at = 'r';
-    let mut total = 0;
+    let mut route = String::new();
+    let mut at = START;
     while !remaining.is_empty() {
         let (index, &next) = remaining
             .iter()
             .enumerate()
             .max_by_key(|&(_, &colour)| distance(at, colour))
             .unwrap();
-        total += distance(at, next);
+        route.push(next);
         remaining.swap_remove(index);
         at = next;
     }
-    total
+    route
 }
 
-pub fn part2(input: &str) -> u64 {
-    best_distance(input.trim())
+fn best_distance(program: &str) -> u64 {
+    total_distance(&best_route(program))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    // Waypoints repeat r o y g b v. The robot starts on the first r.
-    const EXAMPLE: &str = "obbvb\n";
-
     // Acceptance test: total distance travelled by the program.
     #[test]
     fn part1_example() {
-        assert_eq!(part1(EXAMPLE), 16);
+        assert_eq!(part1("obbvb"), 16);
     }
 
     #[test]
     fn part1_full_lap_then_one_step_each() {
-        assert_eq!(part1("roygbv\n"), 11);
+        assert_eq!(part1("roygbv"), 11);
     }
 
     #[test]
     fn part1_every_step_wraps_around() {
-        assert_eq!(part1("vbgyor\n"), 30);
+        assert_eq!(part1("vbgyor"), 30);
     }
 
     #[test]
     fn part1_same_colour_six_times() {
-        assert_eq!(part1("vvvvvv\n"), 35);
+        assert_eq!(part1("vvvvvv"), 35);
     }
 
     #[test]
-    fn finds_the_position_of_a_colour_in_the_cycle() {
+    fn part1_ignores_the_trailing_newline_of_the_input_file() {
+        assert_eq!(part1("obbvb\n"), 16);
+    }
+
+    #[test]
+    fn position_of_a_colour_in_the_cycle() {
         assert_eq!(position('o'), 1);
     }
 
@@ -105,12 +115,17 @@ mod tests {
     }
 
     #[test]
-    fn walks_a_whole_program_from_the_first_red() {
+    fn total_distance_walks_a_whole_program_from_the_first_red() {
         assert_eq!(total_distance("obbvb"), 16);
     }
 
     #[test]
-    fn best_distance_picks_the_better_of_two_orderings() {
+    fn best_route_rearranges_the_example_as_the_puzzle_describes() {
+        assert_eq!(best_route("vrvbvg"), "rvvvbg");
+    }
+
+    #[test]
+    fn best_distance_of_a_pair_already_in_the_better_order() {
         // "rb" walks 6 + 4 = 10, "br" walks 4 + 2 = 6.
         assert_eq!(best_distance("rb"), 10);
     }
