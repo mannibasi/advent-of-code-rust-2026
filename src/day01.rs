@@ -27,13 +27,19 @@ fn top_three(numbers: &[u64]) -> Vec<u64> {
     by_count.iter().take(3).map(|&(n, _)| n).collect()
 }
 
+fn bottom_three(numbers: &[u64]) -> Vec<u64> {
+    let mut by_count: Vec<(u64, usize)> = counts(numbers).into_iter().collect();
+    by_count.sort_by_key(|&(n, count)| (count, n));
+    by_count.iter().take(3).map(|&(n, _)| n).collect()
+}
+
 fn product(numbers: &[u64]) -> u64 {
     numbers.iter().product()
 }
 
 pub fn part2(input: &str) -> u64 {
-    let _ = input;
-    0 // TODO: solve part 2
+    let numbers = parse_input(input);
+    product(&bottom_three(&numbers))
 }
 
 #[cfg(test)]
@@ -104,13 +110,20 @@ mod tests {
     }
 
     #[test]
+    fn finds_the_three_least_common_numbers() {
+        // 57 appears 4 times, 43 three times, 76 twice, 55 once.
+        let numbers = [55, 57, 43, 76, 57, 43, 57, 76, 43, 57];
+        assert_eq!(bottom_three(&numbers), vec![55, 76, 43]);
+    }
+
+    #[test]
     fn multiplies_a_list_of_numbers() {
         assert_eq!(product(&[76, 57, 43]), 186276);
     }
 
+    // Acceptance test: the product of the three least common numbers.
     #[test]
-    #[ignore]
     fn part2_example() {
-        assert_eq!(part2(EXAMPLE), 0);
+        assert_eq!(part2(EXAMPLE), 193050);
     }
 }
