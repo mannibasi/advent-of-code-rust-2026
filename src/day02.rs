@@ -35,9 +35,25 @@ fn total_distance(program: &str) -> u64 {
     total
 }
 
+fn best_distance(program: &str) -> u64 {
+    let mut remaining: Vec<char> = program.chars().collect();
+    let mut at = 'r';
+    let mut total = 0;
+    while !remaining.is_empty() {
+        let (index, &next) = remaining
+            .iter()
+            .enumerate()
+            .max_by_key(|&(_, &colour)| distance(at, colour))
+            .unwrap();
+        total += distance(at, next);
+        remaining.swap_remove(index);
+        at = next;
+    }
+    total
+}
+
 pub fn part2(input: &str) -> u64 {
-    let _ = input;
-    0 // TODO: solve part 2
+    best_distance(input.trim())
 }
 
 #[cfg(test)]
@@ -94,8 +110,30 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
+    fn best_distance_picks_the_better_of_two_orderings() {
+        // "rb" walks 6 + 4 = 10, "br" walks 4 + 2 = 6.
+        assert_eq!(best_distance("rb"), 10);
+    }
+
+    #[test]
+    fn best_distance_rearranges_a_pair_given_in_the_worse_order() {
+        assert_eq!(best_distance("br"), 10);
+    }
+
+    // Acceptance test: the longest total distance any rearrangement of the
+    // program can travel. vrvbvg rearranged as rvvvbg goes 33.
+    #[test]
     fn part2_example() {
-        assert_eq!(part2(EXAMPLE), 0);
+        assert_eq!(part2("vrvbvg"), 33);
+    }
+
+    #[test]
+    fn part2_mixed_bag_of_repeats() {
+        assert_eq!(part2("groovyyoyo"), 55);
+    }
+
+    #[test]
+    fn part2_three_of_every_colour() {
+        assert_eq!(part2("roygbvroygbvroygbv"), 103);
     }
 }
