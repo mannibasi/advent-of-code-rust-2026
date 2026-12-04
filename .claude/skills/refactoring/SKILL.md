@@ -34,8 +34,8 @@ If the baseline cannot be restored safely without creating a commit, stop and as
 **Workflow:**
 1. BASELINE: Applicable tests pass and/or the conserved behavior and guarantees have proportionate evidence
 2. CHECKPOINT: Record the baseline and preservation evidence. Create a baseline commit only when the user explicitly approves it
-3. REFACTOR: Improve structure in small steps under the `tdd` skill's canonical fast-feedback policy. From a clean baseline, prefer a proven repository-owned graph-complete watcher; use diff-selected Vitest watch only when the installed version/configuration has passed the canonical clean-start live proof, otherwise repeat the affected one-shot. In monorepos use the root graph so transitive consumers remain eligible
-4. VERIFY: Keep focused and affected tests plus other proportionate evidence green after each step; do not rerun the full suite after every edit
+3. REFACTOR: Improve structure in small steps under the `tdd` skill's fast-feedback policy: run `cargo test` after each step (or keep `cargo watch -x test` running)
+4. VERIFY: Keep all tests and other proportionate evidence green after each step; stop and undo the step if anything goes red
 5. CHECKPOINT: Present the verified refactor together with the labelled `Critical:`/`High:`/`Nice:`/`Skip:` assessment lines and the closing `Decision:` line; a summary of what changed does not close this step. Commit it only after explicit user approval
 6. PRE-PR GATE: When the phase is otherwise ready for a PR, run mutation testing once for the accumulated scope where meaningful, or record explicit `N/A` plus proportionate alternate evidence; address valuable survivors within that gate
 
@@ -68,13 +68,13 @@ Two rules that share a body or a number today are a coincidence, not shared know
 
 ## Example Assessment - Write This Shape Into Your Reply
 
-```typescript
+```rust
 // After GREEN establishes a passing behavior-test baseline:
-const planBatch = (batch: Batch): PlannedBatch => {
-  const itemSlots = batch.items.reduce((sum, item) => sum + item.quantity, 0);
-  const bufferSlots = itemSlots > 50 ? 0 : 6;
-  return { ...batch, plannedSlots: itemSlots + bufferSlots, bufferSlots };
-};
+fn plan_batch(batch: &Batch) -> PlannedBatch {
+    let item_slots: u32 = batch.items.iter().map(|item| item.quantity).sum();
+    let buffer_slots = if item_slots > 50 { 0 } else { 6 };
+    PlannedBatch { planned_slots: item_slots + buffer_slots, buffer_slots }
+}
 
 // ASSESSMENT:
 // ⚠️ High: Magic numbers 50, 6 → extract constants
@@ -106,10 +106,10 @@ reachability path, and resolve the behavior authority. Delete it only when the
 evidence shows it is unreachable or the accepted contract explicitly retires
 it, then keep the preservation/regression checks green.
 
-```typescript
+```rust
 // ❌ WRONG - Speculative error handling (no test demands this)
-if (items.length === 0) {
-  throw new Error('Empty cart'); // No test for this path!
+if items.is_empty() {
+    return Err("empty cart".to_string()); // No test for this path!
 }
 
 // ✅ CORRECT - Test-driven error handling
