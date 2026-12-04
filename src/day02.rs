@@ -25,11 +25,7 @@ fn position(colour: char) -> u64 {
 
 fn distance(from: char, to: char) -> u64 {
     let steps = (position(to) + CYCLE - position(from)) % CYCLE;
-    if steps == 0 {
-        CYCLE
-    } else {
-        steps
-    }
+    if steps == 0 { CYCLE } else { steps }
 }
 
 fn total_distance(program: &str) -> u64 {
