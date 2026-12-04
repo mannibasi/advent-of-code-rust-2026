@@ -1,12 +1,11 @@
 //! Day 3: counting squares of trees on a map.
 
 pub fn part1(input: &str) -> u64 {
-    Map::parse(input).count_squares()
+    Map::parse(input).count_upright_squares()
 }
 
 pub fn part2(input: &str) -> u64 {
-    let _ = input;
-    0 // TODO: solve part 2
+    Map::parse(input).count_all_squares()
 }
 
 /// The map as rows of cells, `true` where there is a tree.
@@ -60,17 +59,27 @@ impl Map {
         count
     }
 
-    /// How many upright squares of the given side have trees at all four corners.
-    fn count_squares_of_side(&self, side: usize) -> u64 {
-        self.count_squares_with_edge(0, side)
-    }
-
-    /// How many squares of trees there are on the map, of any side.
-    fn count_squares(&self) -> u64 {
+    /// How many upright squares of trees there are on the map, of any side.
+    fn count_upright_squares(&self) -> u64 {
         let largest_side = self.height().min(self.width()) - 1;
         (1..=largest_side)
-            .map(|side| self.count_squares_of_side(side))
+            .map(|side| self.count_squares_with_edge(0, side))
             .sum()
+    }
+
+    /// How many squares of trees there are on the map, upright or tilted.
+    fn count_all_squares(&self) -> u64 {
+        // A square whose first edge goes `down` and `right` spans `down + right`
+        // rows and columns, so that is what has to fit on the map. Every square is
+        // counted once, from its top corner with the edge that goes right.
+        let largest_span = self.height().min(self.width()) - 1;
+        let mut count = 0;
+        for right in 1..=largest_span {
+            for down in 0..=largest_span - right {
+                count += self.count_squares_with_edge(down, right);
+            }
+        }
+        count
     }
 }
 
@@ -90,19 +99,6 @@ mod tests {
         let map = Map::parse("...\n...\n");
         assert_eq!(map.height(), 2);
         assert_eq!(map.width(), 3);
-    }
-
-    #[test]
-    fn count_squares_of_side_scans_every_position() {
-        // The four small squares of the five-squares example.
-        let map = Map::parse("\
-#.#.#
-.....
-#.#.#
-.....
-#.#.#
-");
-        assert_eq!(map.count_squares_of_side(2), 4);
     }
 
     #[test]
@@ -261,7 +257,6 @@ mod tests {
     // Acceptance tests for part 2: squares may now be tilted as well as upright.
 
     #[test]
-    #[ignore]
     fn part2_one_upright_square_with_corners_at_the_map_edges() {
         let map = "\
 #...#
@@ -274,7 +269,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn part2_one_tilted_square() {
         let map = "\
 .#...
@@ -287,7 +281,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn part2_one_diamond_square() {
         let map = "\
 ..#..
@@ -300,7 +293,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn part2_one_large_tilted_square() {
         let map = "\
 ....#..
@@ -315,7 +307,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn part2_six_squares_in_an_upright_lattice_of_nine_trees() {
         let map = "\
 #..#..#
@@ -330,7 +321,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn part2_six_squares_in_a_tilted_lattice_of_nine_trees() {
         let map = "\
 ..#....
@@ -345,7 +335,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn part2_five_squares_hidden_among_many_trees() {
         let map = "\
 #.###
@@ -358,7 +347,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn part2_every_cell_a_tree_on_a_seven_by_seven_map() {
         let map = "\
 #######
