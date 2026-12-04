@@ -35,26 +35,34 @@ impl Map {
         self.cells[0].len()
     }
 
-    /// Whether the four cells `side` apart, starting at (`top`, `left`), are all trees.
-    fn has_square(&self, top: usize, left: usize, side: usize) -> bool {
-        let (bottom, right) = (top + side, left + side);
-        self.is_tree(top, left)
-            && self.is_tree(top, right)
-            && self.is_tree(bottom, left)
-            && self.is_tree(bottom, right)
+    /// Whether the square whose first edge runs from (`row`, `col`) `down` rows and
+    /// `right` columns has trees at all four corners. Each later edge is the
+    /// previous one turned a quarter clockwise.
+    fn has_square_with_edge(&self, row: usize, col: usize, down: usize, right: usize) -> bool {
+        self.is_tree(row, col)
+            && self.is_tree(row + down, col + right)
+            && self.is_tree(row + down + right, col + right - down)
+            && self.is_tree(row + right, col - down)
     }
 
-    /// How many squares of the given side fit on the map with trees at all four corners.
-    fn count_squares_of_side(&self, side: usize) -> u64 {
+    /// How many squares with the given first edge have trees at all four corners.
+    fn count_squares_with_edge(&self, down: usize, right: usize) -> u64 {
+        // The lowest corner is `down + right` rows below the first; the leftmost
+        // is `down` columns to its left and the rightmost `right` to its right.
         let mut count = 0;
-        for top in 0..self.height() - side {
-            for left in 0..self.width() - side {
-                if self.has_square(top, left, side) {
+        for row in 0..self.height() - (down + right) {
+            for col in down..self.width() - right {
+                if self.has_square_with_edge(row, col, down, right) {
                     count += 1;
                 }
             }
         }
         count
+    }
+
+    /// How many upright squares of the given side have trees at all four corners.
+    fn count_squares_of_side(&self, side: usize) -> u64 {
+        self.count_squares_with_edge(0, side)
     }
 
     /// How many squares of trees there are on the map, of any side.
@@ -85,19 +93,6 @@ mod tests {
     }
 
     #[test]
-    fn has_square_checks_the_four_corners_are_trees() {
-        let map = Map::parse("\
-#...#
-.....
-.....
-.....
-#...#
-");
-        assert!(map.has_square(0, 0, 4));
-        assert!(!map.has_square(0, 0, 3));
-    }
-
-    #[test]
     fn count_squares_of_side_scans_every_position() {
         // The four small squares of the five-squares example.
         let map = Map::parse("\
@@ -108,6 +103,36 @@ mod tests {
 #.#.#
 ");
         assert_eq!(map.count_squares_of_side(2), 4);
+    }
+
+    #[test]
+    fn has_square_with_edge_recognises_a_tilted_square() {
+        let map = Map::parse("\
+..#..
+.....
+#...#
+.....
+..#..
+");
+        // From the top corner at (0, 2), the first edge goes 2 down and 2 right.
+        assert!(map.has_square_with_edge(0, 2, 2, 2));
+        assert!(!map.has_square_with_edge(0, 2, 2, 1));
+    }
+
+    #[test]
+    fn count_squares_with_edge_scans_every_corner_where_the_square_fits() {
+        // The four small squares of the tilted lattice all have an edge
+        // going 1 down and 2 right.
+        let map = Map::parse("\
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+");
+        assert_eq!(map.count_squares_with_edge(1, 2), 4);
     }
 
     // Acceptance tests: the number of squares of trees (#) on each example map.
@@ -231,5 +256,119 @@ mod tests {
 #####
 ";
         assert_eq!(part1(map), 30);
+    }
+
+    // Acceptance tests for part 2: squares may now be tilted as well as upright.
+
+    #[test]
+    #[ignore]
+    fn part2_one_upright_square_with_corners_at_the_map_edges() {
+        let map = "\
+#...#
+.....
+.....
+.....
+#...#
+";
+        assert_eq!(part2(map), 1);
+    }
+
+    #[test]
+    #[ignore]
+    fn part2_one_tilted_square() {
+        let map = "\
+.#...
+....#
+.....
+#....
+...#.
+";
+        assert_eq!(part2(map), 1);
+    }
+
+    #[test]
+    #[ignore]
+    fn part2_one_diamond_square() {
+        let map = "\
+..#..
+.....
+#...#
+.....
+..#..
+";
+        assert_eq!(part2(map), 1);
+    }
+
+    #[test]
+    #[ignore]
+    fn part2_one_large_tilted_square() {
+        let map = "\
+....#..
+.......
+#......
+.......
+......#
+.......
+..#....
+";
+        assert_eq!(part2(map), 1);
+    }
+
+    #[test]
+    #[ignore]
+    fn part2_six_squares_in_an_upright_lattice_of_nine_trees() {
+        let map = "\
+#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#
+";
+        assert_eq!(part2(map), 6);
+    }
+
+    #[test]
+    #[ignore]
+    fn part2_six_squares_in_a_tilted_lattice_of_nine_trees() {
+        let map = "\
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+";
+        assert_eq!(part2(map), 6);
+    }
+
+    #[test]
+    #[ignore]
+    fn part2_five_squares_hidden_among_many_trees() {
+        let map = "\
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+";
+        assert_eq!(part2(map), 5);
+    }
+
+    #[test]
+    #[ignore]
+    fn part2_every_cell_a_tree_on_a_seven_by_seven_map() {
+        let map = "\
+#######
+#######
+#######
+#######
+#######
+#######
+#######
+";
+        assert_eq!(part2(map), 196);
     }
 }
