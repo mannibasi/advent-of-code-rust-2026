@@ -4,6 +4,7 @@ use std::process;
 
 mod day01;
 mod day02;
+mod day03;
 
 fn main() {
     let day: u32 = match env::args().nth(1).and_then(|arg| arg.parse().ok()) {
@@ -28,6 +29,7 @@ fn main() {
     let (part1, part2) = match day {
         1 => (day01::part1(&input), day01::part2(&input)),
         2 => (day02::part1(&input), day02::part2(&input)),
+        3 => (day03::part1(&input), day03::part2(&input)),
         _ => {
             eprintln!("Day {day} is not implemented yet");
             process::exit(1);
