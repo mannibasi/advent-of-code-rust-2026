@@ -3,31 +3,31 @@ use std::collections::HashMap;
 
 pub fn part1(input: &str) -> u64 {
     let numbers = parse_input(input);
-    product(&top_three(&numbers))
+    top_three(&numbers).iter().product()
 }
 
 pub fn part2(input: &str) -> u64 {
     let numbers = parse_input(input);
-    product(&bottom_three(&numbers))
-}
-
-fn parse_line(line: &str) -> u64 {
-    line.parse().unwrap()
+    bottom_three(&numbers).iter().product()
 }
 
 fn parse_input(input: &str) -> Vec<u64> {
-    input.lines().map(parse_line).collect()
+    input.lines().map(|line| line.parse().unwrap()).collect()
 }
 
 fn counts(numbers: &[u64]) -> HashMap<u64, usize> {
     let mut counts = HashMap::new();
     for &n in numbers {
-        *counts.entry(n).or_insert(0) += 1;
+        *counts.entry(n).or_default() += 1;
     }
     counts
 }
 
 /// The first three distinct numbers when sorted by `key(number, count)`.
+///
+/// The puzzle does not say how to break ties between equally common numbers,
+/// so the callers break them by smaller number first to keep the result
+/// deterministic.
 fn three_by<K: Ord>(numbers: &[u64], key: impl Fn(u64, usize) -> K) -> Vec<u64> {
     let mut by_count: Vec<(u64, usize)> = counts(numbers).into_iter().collect();
     by_count.sort_by_key(|&(n, count)| key(n, count));
@@ -40,10 +40,6 @@ fn top_three(numbers: &[u64]) -> Vec<u64> {
 
 fn bottom_three(numbers: &[u64]) -> Vec<u64> {
     three_by(numbers, |n, count| (count, n))
-}
-
-fn product(numbers: &[u64]) -> u64 {
-    numbers.iter().product()
 }
 
 #[cfg(test)]
@@ -81,17 +77,12 @@ mod tests {
     }
 
     #[test]
-    fn parses_one_line() {
-        assert_eq!(parse_line("57"), 57);
-    }
-
-    #[test]
     fn parses_all_lines_into_a_vec() {
         assert_eq!(parse_input("57\n55\n76\n"), vec![57, 55, 76]);
     }
 
     #[test]
-    fn counts_every_number_in_one_pass() {
+    fn counts_how_often_each_number_appears() {
         let counts = counts(&[57, 43, 57]);
         assert_eq!(counts[&57], 2);
         assert_eq!(counts[&43], 1);
@@ -99,12 +90,14 @@ mod tests {
     }
 
     #[test]
-    fn finds_the_three_most_common_numbers() {
+    fn top_three_finds_the_most_common_numbers() {
         // 57 appears 4 times, 43 three times, 76 twice, 55 once.
         let numbers = [55, 57, 43, 76, 57, 43, 57, 76, 43, 57];
         assert_eq!(top_three(&numbers), vec![57, 43, 76]);
     }
 
+    // The puzzle doesn't specify a tie-break; smaller number first is our
+    // choice, so that the result doesn't depend on HashMap iteration order.
     #[test]
     fn top_three_breaks_ties_by_smaller_number_first() {
         // 76 and 43 both appear twice, 57 once.
@@ -113,7 +106,7 @@ mod tests {
     }
 
     #[test]
-    fn finds_the_three_least_common_numbers() {
+    fn bottom_three_finds_the_least_common_numbers() {
         // 57 appears 4 times, 43 three times, 76 twice, 55 once.
         let numbers = [55, 57, 43, 76, 57, 43, 57, 76, 43, 57];
         assert_eq!(bottom_three(&numbers), vec![55, 76, 43]);
@@ -124,11 +117,6 @@ mod tests {
         // 76 and 43 both appear once, 57 twice.
         let numbers = [76, 43, 57, 57];
         assert_eq!(bottom_three(&numbers), vec![43, 76, 57]);
-    }
-
-    #[test]
-    fn multiplies_a_list_of_numbers() {
-        assert_eq!(product(&[76, 57, 43]), 186276);
     }
 
     // Acceptance test: the product of the three least common numbers.
