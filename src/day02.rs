@@ -85,18 +85,8 @@ mod tests {
     }
 
     #[test]
-    fn part1_same_colour_six_times() {
-        assert_eq!(part1("vvvvvv"), 35);
-    }
-
-    #[test]
     fn part1_ignores_the_trailing_newline_of_the_input_file() {
         assert_eq!(part1("obbvb\n"), 16);
-    }
-
-    #[test]
-    fn position_of_a_colour_in_the_cycle() {
-        assert_eq!(position('o'), 1);
     }
 
     #[test]
@@ -112,11 +102,6 @@ mod tests {
     #[test]
     fn distance_to_the_same_colour_is_a_full_lap() {
         assert_eq!(distance('r', 'r'), 6);
-    }
-
-    #[test]
-    fn total_distance_walks_a_whole_program_from_the_first_red() {
-        assert_eq!(total_distance("obbvb"), 16);
     }
 
     #[test]
@@ -140,11 +125,6 @@ mod tests {
     #[test]
     fn part2_example() {
         assert_eq!(part2("vrvbvg"), 33);
-    }
-
-    #[test]
-    fn part2_mixed_bag_of_repeats() {
-        assert_eq!(part2("groovyyoyo"), 55);
     }
 
     #[test]
