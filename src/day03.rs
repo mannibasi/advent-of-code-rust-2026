@@ -44,7 +44,13 @@ impl Map {
             && self.is_tree(row + right, col - down)
     }
 
+    /// The furthest apart two corners of a square can be on this map.
+    fn largest_span(&self) -> usize {
+        self.height().min(self.width()) - 1
+    }
+
     /// How many squares with the given first edge have trees at all four corners.
+    /// The edge must fit on the map: `down + right` is at most `largest_span()`.
     fn count_squares_with_edge(&self, down: usize, right: usize) -> u64 {
         // The lowest corner is `down + right` rows below the first; the leftmost
         // is `down` columns to its left and the rightmost `right` to its right.
@@ -61,8 +67,7 @@ impl Map {
 
     /// How many upright squares of trees there are on the map, of any side.
     fn count_upright_squares(&self) -> u64 {
-        let largest_side = self.height().min(self.width()) - 1;
-        (1..=largest_side)
+        (1..=self.largest_span())
             .map(|side| self.count_squares_with_edge(0, side))
             .sum()
     }
@@ -72,7 +77,7 @@ impl Map {
         // A square whose first edge goes `down` and `right` spans `down + right`
         // rows and columns, so that is what has to fit on the map. Every square is
         // counted once, from its top corner with the edge that goes right.
-        let largest_span = self.height().min(self.width()) - 1;
+        let largest_span = self.largest_span();
         let mut count = 0;
         for right in 1..=largest_span {
             for down in 0..=largest_span - right {
@@ -89,11 +94,14 @@ mod tests {
 
     #[test]
     fn is_tree_tells_a_tree_from_the_ground() {
-        let map = Map::parse("#.\n.#\n");
-        assert!(map.is_tree(0, 0));
-        assert!(!map.is_tree(0, 1));
+        // Positions are (row, col): the only tree is in the top row, second column.
+        let map = Map::parse(".#\n..\n");
+        assert!(map.is_tree(0, 1));
+        assert!(!map.is_tree(1, 0));
     }
 
+    // Every example map is square, so this is the only test that would catch
+    // height and width being swapped.
     #[test]
     fn map_knows_its_height_and_width() {
         let map = Map::parse("...\n...\n");
@@ -103,13 +111,15 @@ mod tests {
 
     #[test]
     fn has_square_with_edge_recognises_a_tilted_square() {
-        let map = Map::parse("\
+        let map = Map::parse(
+            "\
 ..#..
 .....
 #...#
 .....
 ..#..
-");
+",
+        );
         // From the top corner at (0, 2), the first edge goes 2 down and 2 right.
         assert!(map.has_square_with_edge(0, 2, 2, 2));
         assert!(!map.has_square_with_edge(0, 2, 2, 1));
@@ -119,7 +129,8 @@ mod tests {
     fn count_squares_with_edge_scans_every_corner_where_the_square_fits() {
         // The four small squares of the tilted lattice all have an edge
         // going 1 down and 2 right.
-        let map = Map::parse("\
+        let map = Map::parse(
+            "\
 ..#....
 ....#..
 .#....#
@@ -127,14 +138,15 @@ mod tests {
 #....#.
 ..#....
 ....#..
-");
+",
+        );
         assert_eq!(map.count_squares_with_edge(1, 2), 4);
     }
 
-    // Acceptance tests: the number of squares of trees (#) on each example map.
+    // Acceptance tests for part 1: the number of upright squares of trees (#) on each example map.
 
     #[test]
-    fn one_square_with_corners_at_the_map_edges() {
+    fn part1_one_square_with_corners_at_the_map_edges() {
         let map = "\
 #...#
 .....
@@ -146,7 +158,7 @@ mod tests {
     }
 
     #[test]
-    fn one_square_away_from_the_map_edges() {
+    fn part1_one_square_away_from_the_map_edges() {
         let map = "\
 .#..#
 .....
@@ -158,7 +170,7 @@ mod tests {
     }
 
     #[test]
-    fn one_square_of_four_adjacent_trees() {
+    fn part1_one_square_of_four_adjacent_trees() {
         let map = "\
 .....
 .....
@@ -170,7 +182,7 @@ mod tests {
     }
 
     #[test]
-    fn one_square_hidden_among_many_trees() {
+    fn part1_one_square_hidden_among_many_trees() {
         let map = "\
 #.###
 .##.#
@@ -182,7 +194,7 @@ mod tests {
     }
 
     #[test]
-    fn two_squares_one_inside_the_other() {
+    fn part1_two_squares_one_inside_the_other() {
         let map = "\
 #..#
 .##.
@@ -193,7 +205,7 @@ mod tests {
     }
 
     #[test]
-    fn two_squares_sharing_a_corner() {
+    fn part1_two_squares_sharing_a_corner() {
         let map = "\
 #...#
 .....
@@ -205,7 +217,7 @@ mod tests {
     }
 
     #[test]
-    fn two_squares_overlapping() {
+    fn part1_two_squares_overlapping() {
         let map = "\
 #...#..
 .......
@@ -219,7 +231,7 @@ mod tests {
     }
 
     #[test]
-    fn two_small_squares_with_stray_trees() {
+    fn part1_two_small_squares_with_stray_trees() {
         let map = "\
 .##..
 .##.#
@@ -231,7 +243,7 @@ mod tests {
     }
 
     #[test]
-    fn five_squares_four_small_and_one_large() {
+    fn part1_five_squares_four_small_and_one_large() {
         let map = "\
 #.#.#
 .....
@@ -243,7 +255,7 @@ mod tests {
     }
 
     #[test]
-    fn thirty_squares_when_every_cell_is_a_tree() {
+    fn part1_thirty_squares_when_every_cell_is_a_tree() {
         let map = "\
 #####
 #####
