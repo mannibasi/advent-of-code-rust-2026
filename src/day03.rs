@@ -67,9 +67,11 @@ impl Map {
 
     /// How many upright squares of trees there are on the map, of any side.
     fn count_upright_squares(&self) -> u64 {
-        (1..=self.largest_span())
-            .map(|side| self.count_squares_with_edge(0, side))
-            .sum()
+        let mut count = 0;
+        for side in 1..=self.largest_span() {
+            count += self.count_squares_with_edge(0, side);
+        }
+        count
     }
 
     /// How many squares of trees there are on the map, upright or tilted.
