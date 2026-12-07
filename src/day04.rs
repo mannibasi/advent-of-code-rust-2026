@@ -1,30 +1,33 @@
-//! Day 4.
+//! Day 4: reprinting damaged barcodes with the fewest printer instructions.
 
 pub fn part1(input: &str) -> u64 {
-    input.lines().map(count_colours_in_sequence).sum()
+    input.lines().map(fewest_instructions).sum()
 }
 
 pub fn part2(input: &str) -> u64 {
-    let _ = input;
-    0 // TODO: solve part 2
+    let whole_barcode: String = input.lines().collect();
+    fewest_instructions(&whole_barcode)
 }
 
-/// The length of the shortest pattern that, repeated from the start, produces the
-/// whole sequence. The last repetition may be cut short, and `?` can stand for
-/// whichever colour makes the pattern shortest.
-fn count_colours_in_sequence(sequence: &str) -> u64 {
-    let colours: Vec<char> = sequence.chars().collect();
+/// The fewest printer instructions that reproduce `barcode`: the length of the
+/// shortest pattern that, repeated from the start, matches every colour. The last
+/// repetition may be cut short, and `?` stands for whichever colour makes the
+/// pattern shortest.
+fn fewest_instructions(barcode: &str) -> u64 {
+    let colours: Vec<char> = barcode.chars().collect();
     (1..=colours.len())
-        .find(|&period| (0..period).all(|offset| agree_on_one_colour(&colours, offset, period)))
+        .find(|&pattern_length| {
+            (0..pattern_length).all(|offset| agree_on_one_colour(&colours, offset, pattern_length))
+        })
         .unwrap_or(0) as u64
 }
 
-/// Whether the positions `offset`, `offset + period`, `offset + 2 * period`, ...
+/// Whether the positions `offset`, `offset + pattern_length`, `offset + 2 * pattern_length`, ...
 /// could all be the same colour, treating `?` as a wildcard.
-fn agree_on_one_colour(colours: &[char], offset: usize, period: usize) -> bool {
+fn agree_on_one_colour(colours: &[char], offset: usize, pattern_length: usize) -> bool {
     let mut known = colours[offset..]
         .iter()
-        .step_by(period)
+        .step_by(pattern_length)
         .filter(|&&colour| colour != '?');
     match known.next() {
         None => true,
@@ -36,7 +39,7 @@ fn agree_on_one_colour(colours: &[char], offset: usize, period: usize) -> bool {
 mod tests {
     use super::*;
 
-    const EXAMPLE: &str = "\
+    const PART1_EXAMPLE: &str = "\
 rgbrgbrgbr
 ?rv
 o??v???y
@@ -45,44 +48,45 @@ o??v???y
 ???
 ";
 
+    const PART2_EXAMPLE: &str = "\
+rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r
+";
+
+    #[test]
+    fn fewest_instructions_for_a_repeating_pattern() {
+        assert_eq!(fewest_instructions("rgbrgbrgbr"), 3);
+    }
+
+    #[test]
+    fn fewest_instructions_lets_a_question_mark_be_any_colour() {
+        assert_eq!(fewest_instructions("?rv"), 2);
+    }
+
+    #[test]
+    fn fewest_instructions_for_an_empty_barcode_is_zero() {
+        assert_eq!(fewest_instructions(""), 0);
+    }
+
     #[test]
     fn part1_example() {
-        assert_eq!(part1(EXAMPLE), 16);
+        assert_eq!(part1(PART1_EXAMPLE), 16);
     }
 
     #[test]
-    fn count_colours_in_sequence_rgb_repeated() {
-        assert_eq!(count_colours_in_sequence("rgbrgbrgbr"), 3);
-    }
-
-    #[test]
-    fn count_colours_in_sequence_with_question_mark() {
-        assert_eq!(count_colours_in_sequence("?rv"), 2);
-    }
-
-    #[test]
-    fn count_colours_in_sequence_mostly_question_marks() {
-        assert_eq!(count_colours_in_sequence("o??v???y"), 5);
-    }
-
-    #[test]
-    fn count_colours_in_sequence_question_marks_at_both_ends() {
-        assert_eq!(count_colours_in_sequence("??bg?v??"), 4);
-    }
-
-    #[test]
-    fn count_colours_in_sequence_single_known_colour() {
-        assert_eq!(count_colours_in_sequence("??b?????"), 1);
-    }
-
-    #[test]
-    fn count_colours_in_sequence_all_question_marks() {
-        assert_eq!(count_colours_in_sequence("???"), 1);
-    }
-
-    #[test]
-    #[ignore]
     fn part2_example() {
-        assert_eq!(part2(EXAMPLE), 0);
+        assert_eq!(part2(PART2_EXAMPLE), 16);
     }
 }
